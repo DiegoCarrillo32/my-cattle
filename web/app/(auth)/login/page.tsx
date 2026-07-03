@@ -10,7 +10,7 @@ import { isDemoMode } from "@/lib/supabase/client";
 export default function LoginPage() {
   const { t } = useI18n();
   const router = useRouter();
-  const { signIn, account } = useSession();
+  const { signIn } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +40,6 @@ export default function LoginPage() {
         </VStack>
         <Card variant="elevated" padding="lg" style={{ width: "100%", maxWidth: 400 }}>
           <VStack gap={4}>
-            <FormField label={t("login.account")}>
-              <Input defaultValue={account.name} readOnly />
-            </FormField>
             <FormField label={t("login.email")} isRequired>
               <Input
                 type="email"

@@ -37,7 +37,6 @@
   "login": {
     "title": "Iniciar sesión",
     "subtitle": "Accedé a la cuenta de tu establecimiento",
-    "account": "Cuenta / establecimiento",
     "email": "Correo electrónico",
     "emailPlaceholder": "nombre@establecimiento.com",
     "password": "Contraseña",

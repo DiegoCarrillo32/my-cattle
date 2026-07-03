@@ -37,7 +37,6 @@
   "login": {
     "title": "Sign in",
     "subtitle": "Access your operation's account",
-    "account": "Account / operation",
     "email": "Email",
     "emailPlaceholder": "name@operation.com",
     "password": "Password",
