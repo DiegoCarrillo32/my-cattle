@@ -366,8 +366,8 @@ export function Table({ children }: { children?: React.ReactNode }) {
 export const Thead = ({ children }: { children?: React.ReactNode }) => <thead>{children}</thead>;
 export const Tbody = ({ children }: { children?: React.ReactNode }) => <tbody>{children}</tbody>;
 export const Tr = ({ children }: { children?: React.ReactNode }) => <tr>{children}</tr>;
-export const Th = ({ children }: { children?: React.ReactNode }) => <th className="bds-th">{children}</th>;
-export const Td = ({ children }: { children?: React.ReactNode }) => <td className="bds-td">{children}</td>;
+export const Th = ({ children, className }: { children?: React.ReactNode; className?: string }) => <th className={cx("bds-th", className)}>{children}</th>;
+export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => <td className={cx("bds-td", className)}>{children}</td>;
 
 /* ---------- tabs ---------- */
 

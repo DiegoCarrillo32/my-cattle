@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, Button, Card, Text, VStack, HStack } from "@/components/ui";
-import { Page, SectionHeading, StatCard } from "@/components/shell";
+import { Page, QueryGate, SectionHeading, StatCard } from "@/components/shell";
 import { GroupedBarChart, HBarChart } from "@/components/charts";
 import {
   EVENT_ICON, IconArrowDownRight, IconArrowUpRight, IconChart, IconClock, IconPlus, IconTag,
@@ -22,7 +22,9 @@ export function DashboardScreen() {
   const matings = useMatings().data ?? [];
   const movements = useMovements().data ?? [];
   const healthEvents = useHealthEvents().data ?? [];
-  const timeline = useTimeline().data ?? [];
+  // useTimeline aggregates every read on this screen, so it gates them all
+  const timelineQ = useTimeline();
+  const timeline = timelineQ.data ?? [];
 
   const today = isoToday();
   const windowStart = isoDaysAgo(30);
@@ -61,6 +63,7 @@ export function DashboardScreen() {
         </Link>
       }
     >
+      <QueryGate queries={[timelineQ]}>
       <div className="cms-grid-4" style={{ marginBottom: "var(--bds-space-6)" }}>
         <StatCard label={t("dashboard.activeHeads")} value={activeHeads} sub={t("dashboard.inFarms", { count: farms.length })} icon={<IconTag size={18} />} />
         <StatCard label={t("dashboard.income30")} value={formatCurrency(incomeWindow)} sub={t("dashboard.fromSales")} tone="success" icon={<IconArrowUpRight size={18} />} />
@@ -126,6 +129,7 @@ export function DashboardScreen() {
           </VStack>
         </Card>
       </div>
+      </QueryGate>
     </Page>
   );
 }

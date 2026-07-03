@@ -36,6 +36,7 @@ export const IconChart = (p: P) => <Icon {...p}><path d="M4 20V10M11 20V4M18 20v
 export const IconArrowUpRight = (p: P) => <Icon {...p}><path d="M7 17 17 7M9 7h8v8" /></Icon>;
 export const IconArrowDownRight = (p: P) => <Icon {...p}><path d="m7 7 10 10M17 7v10H7" /></Icon>;
 export const IconTruck = (p: P) => <Icon {...p}><rect x="2.5" y="7" width="11" height="9" rx="1" /><path d="M13.5 10h4l3 3v3h-7z" /><circle cx="7" cy="18" r="1.6" /><circle cx="16.5" cy="18" r="1.6" /></Icon>;
+export const IconMore = (p: P) => <Icon {...p}><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></Icon>;
 
 export const EVENT_ICON: Record<EventType, (p: P) => React.ReactElement> = {
   transaction: IconSwap,

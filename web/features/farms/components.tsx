@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import {
-  Button, Card, FormField, Heading, HStack, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
+  Alert, Button, Card, FormField, Heading, HStack, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
 } from "@/components/ui";
-import { Page, SectionHeading } from "@/components/shell";
+import { Page, QueryGate, SectionHeading } from "@/components/shell";
 import { IconMapPin, IconPlus } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useAnimals, useCreateFarm, useFarms, useMovements, useTransferAnimal } from "@/lib/hooks";
@@ -12,9 +12,12 @@ import { isoToday } from "@/lib/dates";
 
 export function FarmsScreen() {
   const { t, formatDate } = useI18n();
-  const farms = useFarms().data ?? [];
-  const animals = useAnimals().data ?? [];
-  const movements = [...(useMovements().data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const farmsQ = useFarms();
+  const animalsQ = useAnimals();
+  const movementsQ = useMovements();
+  const farms = farmsQ.data ?? [];
+  const animals = animalsQ.data ?? [];
+  const movements = [...(movementsQ.data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
   const transfer = useTransferAnimal();
   const createFarm = useCreateFarm();
   const animalById = new Map(animals.map((a) => [a.id, a]));
@@ -32,18 +35,26 @@ export function FarmsScreen() {
   const doTransfer = async () => {
     const animal = animalById.get(animalId);
     if (!animal || !toFarmId || toFarmId === animal.farmId) return;
-    await transfer.mutateAsync({ animalId, fromFarmId: animal.farmId, toFarmId, date });
-    setAnimalId("");
-    setToFarmId("");
+    try {
+      await transfer.mutateAsync({ animalId, fromFarmId: animal.farmId, toFarmId, date });
+      setAnimalId("");
+      setToFarmId("");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   const saveFarm = async () => {
     if (!farmName) return;
-    await createFarm.mutateAsync({ name: farmName, location: farmLocation, role: farmRole });
-    setFarmName("");
-    setFarmLocation("");
-    setFarmRole("");
-    setShowNewFarm(false);
+    try {
+      await createFarm.mutateAsync({ name: farmName, location: farmLocation, role: farmRole });
+      setFarmName("");
+      setFarmLocation("");
+      setFarmRole("");
+      setShowNewFarm(false);
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   return (
@@ -73,9 +84,11 @@ export function FarmsScreen() {
               {t("farms.saveFarm")}
             </Button>
           </HStack>
+          {createFarm.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
         </Card>
       ) : null}
 
+      <QueryGate queries={[farmsQ, animalsQ, movementsQ]}>
       <div className="cms-grid-2col" style={{ marginBottom: "var(--bds-space-6)" }}>
         {farms.map((f) => {
           const head = animals.filter((a) => a.farmId === f.id && a.status === "active").length;
@@ -148,12 +161,14 @@ export function FarmsScreen() {
             <FormField label={t("farms.transferDate")} isRequired>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
+            {transfer.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <Button color="primary" variant="solid" fullWidth disabled={transfer.isPending} onClick={doTransfer}>
               {t("farms.registerTransfer")}
             </Button>
           </VStack>
         </Card>
       </div>
+      </QueryGate>
     </Page>
   );
 }

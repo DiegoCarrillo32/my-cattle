@@ -7,7 +7,7 @@ import {
   Alert, Badge, Button, Card, FormField, Heading, HStack, Input, RadioGroup, Select,
   Table, Tabs, Tbody, Td, Text, Th, Thead, Tr, VStack, Divider,
 } from "@/components/ui";
-import { BreedChips, Page, SectionHeading } from "@/components/shell";
+import { BreedChips, Page, QueryGate, SectionHeading } from "@/components/shell";
 import { EVENT_ICON, IconClock, IconPlus } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -33,8 +33,10 @@ export function OriginBadge({ value }: { value: Animal["origin"] }) {
 
 export function AnimalsListScreen() {
   const { t, formatDate } = useI18n();
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
   const farmById = new Map(farms.map((f) => [f.id, f]));
 
   const [search, setSearch] = useState("");
@@ -64,25 +66,26 @@ export function AnimalsListScreen() {
         </Link>
       }
     >
+      <QueryGate queries={[animalsQ, farmsQ]}>
       <Card variant="outline" padding="md" style={{ marginBottom: "var(--bds-space-5)" }}>
         <HStack gap={3} wrap>
-          <Select value={farm} onChange={(e) => setFarm(e.target.value)} style={{ width: 200 }}>
+          <Select value={farm} onChange={(e) => setFarm(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("animals.allFarms")}</option>
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </Select>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: 170 }}>
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("animals.allStatuses")}</option>
             {(["active", "sold", "dead"] as const).map((s) => (
               <option key={s} value={s}>{t(`enums.status.${s}`)}</option>
             ))}
           </Select>
-          <Select value={sex} onChange={(e) => setSex(e.target.value)} style={{ width: 150 }}>
+          <Select value={sex} onChange={(e) => setSex(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("animals.allSexes")}</option>
             {(["male", "female"] as const).map((s) => (
               <option key={s} value={s}>{t(`enums.sex.${s}`)}</option>
             ))}
           </Select>
-          <Select value={origin} onChange={(e) => setOrigin(e.target.value)} style={{ width: 190 }}>
+          <Select value={origin} onChange={(e) => setOrigin(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("animals.allOrigins")}</option>
             {(["purchased", "born"] as const).map((o) => (
               <option key={o} value={o}>{t(`enums.origin.${o}`)}</option>
@@ -97,10 +100,10 @@ export function AnimalsListScreen() {
             <Tr>
               <Th>{t("animals.colTag")}</Th>
               <Th>{t("animals.colSex")}</Th>
-              <Th>{t("animals.colOrigin")}</Th>
+              <Th className="cms-hide-sm">{t("animals.colOrigin")}</Th>
               <Th>{t("animals.colBreed")}</Th>
               <Th>{t("animals.colFarm")}</Th>
-              <Th>{t("animals.colEntry")}</Th>
+              <Th className="cms-hide-sm">{t("animals.colEntry")}</Th>
               <Th>{t("animals.colWeight")}</Th>
               <Th>{t("animals.colStatus")}</Th>
               <Th>{""}</Th>
@@ -111,11 +114,11 @@ export function AnimalsListScreen() {
               <Tr key={a.id}>
                 <Td><Text weight="semibold" size="sm">{a.tag}</Text></Td>
                 <Td>{t(`enums.sex.${a.sex}`)}</Td>
-                <Td><OriginBadge value={a.origin} /></Td>
+                <Td className="cms-hide-sm"><OriginBadge value={a.origin} /></Td>
                 <Td><BreedChips composition={a.breedComposition} /></Td>
                 <Td>{farmById.get(a.farmId)?.name}</Td>
-                <Td>{formatDate(a.entryDate)}</Td>
-                <Td>{a.currentWeight != null ? `${a.currentWeight} kg` : t("app.none")}</Td>
+                <Td className="cms-hide-sm">{formatDate(a.entryDate)}</Td>
+                <Td>{a.currentWeight != null ? `${a.currentWeight} ${t("units.kg")}` : t("app.none")}</Td>
                 <Td><StatusBadge value={a.status} /></Td>
                 <Td>
                   <Link href={`/animals/${a.id}`}><Text size="sm" tone="primary">{t("animals.viewProfile")}</Text></Link>
@@ -128,6 +131,7 @@ export function AnimalsListScreen() {
           <Text size="sm" tone="muted" style={{ padding: "var(--bds-space-5)" }}>{t("animals.empty")}</Text>
         ) : null}
       </Card>
+      </QueryGate>
     </Page>
   );
 }
@@ -137,16 +141,21 @@ export function AnimalsListScreen() {
 export function AnimalDetailScreen({ animalId }: { animalId: string }) {
   const i18n = useI18n();
   const { t, formatDate } = i18n;
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
-  const timeline = useTimeline().data ?? [];
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const timelineQ = useTimeline();
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
+  const timeline = timelineQ.data ?? [];
   const [tab, setTab] = useState("genealogy");
 
   const a = animals.find((x) => x.id === animalId);
   if (!a) {
     return (
       <Page title={t("animals.title")}>
-        <Text tone="muted">{t("animalDetail.notFound")}</Text>
+        <QueryGate queries={[animalsQ, farmsQ, timelineQ]}>
+          <Text tone="muted">{t("animalDetail.notFound")}</Text>
+        </QueryGate>
       </Page>
     );
   }
@@ -173,9 +182,9 @@ export function AnimalDetailScreen({ animalId }: { animalId: string }) {
           <HStack gap={8} className="cms-detail-stats">
             <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.sex")}</Text><Text weight="medium">{t(`enums.sex.${a.sex}`)}</Text></VStack>
             <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.currentFarm")}</Text><Text weight="medium">{farmById.get(a.farmId)?.name}</Text></VStack>
-            <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.entryWeight")}</Text><Text weight="medium">{a.entryWeight} kg</Text></VStack>
+            <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.entryWeight")}</Text><Text weight="medium">{a.entryWeight} {t("units.kg")}</Text></VStack>
             <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.entryDate")}</Text><Text weight="medium">{formatDate(a.entryDate)}</Text></VStack>
-            <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.currentWeight")}</Text><Text weight="medium">{a.currentWeight != null ? `${a.currentWeight} kg` : t("app.none")}</Text></VStack>
+            <VStack gap={1}><Text size="xs" tone="muted">{t("animalDetail.currentWeight")}</Text><Text weight="medium">{a.currentWeight != null ? `${a.currentWeight} ${t("units.kg")}` : t("app.none")}</Text></VStack>
           </HStack>
         </HStack>
       </Card>
@@ -244,9 +253,12 @@ export function AnimalDetailScreen({ animalId }: { animalId: string }) {
 export function AnimalAddScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
-  const matings = useMatings().data ?? [];
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const matingsQ = useMatings();
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
+  const matings = matingsQ.data ?? [];
   const createAnimal = useCreateAnimal();
   const createBirth = useCreateBirth();
   const createTransaction = useCreateTransaction();
@@ -286,20 +298,24 @@ export function AnimalAddScreen() {
 
   const saveBirth = async () => {
     if (!tag || !dam || !birthFarmId) return;
-    const animalId = await createAnimal.mutateAsync({
-      tag,
-      sex,
-      entryDate: birthDate,
-      entryWeight: Number(birthWeight) || 0,
-      origin: "born",
-      farmId: birthFarmId,
-      damId: dam.id,
-      sireId: sire?.id ?? null,
-      sireBreed: !sire && mating?.externalSire ? mating.externalSire.breed : null,
-      breedComposition: derivedComposition,
-    });
-    await createBirth.mutateAsync({ animalId, matingId: mating?.id ?? null, farmId: birthFarmId, date: birthDate });
-    router.push("/animals");
+    try {
+      const animalId = await createAnimal.mutateAsync({
+        tag,
+        sex,
+        entryDate: birthDate,
+        entryWeight: Number(birthWeight) || 0,
+        origin: "born",
+        farmId: birthFarmId,
+        damId: dam.id,
+        sireId: sire?.id ?? null,
+        sireBreed: !sire && mating?.externalSire ? mating.externalSire.breed : null,
+        breedComposition: derivedComposition,
+      });
+      await createBirth.mutateAsync({ animalId, matingId: mating?.id ?? null, farmId: birthFarmId, date: birthDate });
+      router.push("/animals");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   // ----- purchase form -----
@@ -317,25 +333,30 @@ export function AnimalAddScreen() {
     const composition: Record<string, number> = {};
     if (pSireBreed) composition[pSireBreed] = (composition[pSireBreed] || 0) + 50;
     if (pDamBreed) composition[pDamBreed] = (composition[pDamBreed] || 0) + 50;
-    const animalId = await createAnimal.mutateAsync({
-      tag: pTag,
-      sex: pSex,
-      entryDate: pDate,
-      entryWeight: Number(pWeight) || 0,
-      origin: "purchased",
-      farmId: pFarmId,
-      sireBreed: pSireBreed || null,
-      damBreed: pDamBreed || null,
-      breedComposition: Object.keys(composition).length ? composition : null,
-    });
-    if (pPrice) {
-      await createTransaction.mutateAsync({ animalId, type: "purchase", date: pDate, price: Number(pPrice) });
+    try {
+      const animalId = await createAnimal.mutateAsync({
+        tag: pTag,
+        sex: pSex,
+        entryDate: pDate,
+        entryWeight: Number(pWeight) || 0,
+        origin: "purchased",
+        farmId: pFarmId,
+        sireBreed: pSireBreed || null,
+        damBreed: pDamBreed || null,
+        breedComposition: Object.keys(composition).length ? composition : null,
+      });
+      if (pPrice) {
+        await createTransaction.mutateAsync({ animalId, type: "purchase", date: pDate, price: Number(pPrice) });
+      }
+      router.push("/animals");
+    } catch {
+      // surfaced via mutation.isError
     }
-    router.push("/animals");
   };
 
   return (
     <Page title={t("animalAdd.title")} subtitle={t("animalAdd.subtitle")}>
+      <QueryGate queries={[animalsQ, farmsQ, matingsQ]}>
       <Tabs
         value={tab}
         onChange={setTab}
@@ -408,6 +429,7 @@ export function AnimalAddScreen() {
                 <HStack justify="between" align="center"><Text size="sm" tone="muted">{t("animalAdd.composition")}</Text><BreedChips composition={derivedComposition} /></HStack>
               </VStack>
             </Card>
+            {createAnimal.isError || createBirth.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <HStack gap={3} justify="end">
               <Button variant="ghost" color="neutral" onClick={() => router.push("/animals")}>{t("app.cancel")}</Button>
               <Button color="primary" variant="solid" disabled={createAnimal.isPending} onClick={saveBirth}>{t("animalAdd.saveEntry")}</Button>
@@ -462,6 +484,7 @@ export function AnimalAddScreen() {
           </Card>
           <VStack gap={5}>
             <Alert tone="neutral">{t("animalAdd.purchaseGenealogyNote")}</Alert>
+            {createAnimal.isError || createTransaction.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <HStack gap={3} justify="end">
               <Button variant="ghost" color="neutral" onClick={() => router.push("/animals")}>{t("app.cancel")}</Button>
               <Button color="primary" variant="solid" disabled={createAnimal.isPending} onClick={savePurchase}>{t("animalAdd.saveEntry")}</Button>
@@ -469,6 +492,7 @@ export function AnimalAddScreen() {
           </VStack>
         </div>
       )}
+      </QueryGate>
     </Page>
   );
 }

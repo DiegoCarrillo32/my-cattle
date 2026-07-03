@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import {
-  Badge, Button, Card, FormField, HStack, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
+  Alert, Badge, Button, Card, FormField, HStack, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
 } from "@/components/ui";
-import { Page, SectionHeading, StatCard } from "@/components/shell";
+import { Page, QueryGate, SectionHeading, StatCard } from "@/components/shell";
 import { IconArrowDownRight, IconArrowUpRight, IconChart } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useAnimals, useCreateTransaction, useFarms, useTransactions } from "@/lib/hooks";
@@ -15,9 +15,12 @@ const TX_TONE = { purchase: "neutral", sale: "success" } as const;
 
 export function TransactionsScreen() {
   const { t, formatCurrency, formatDate } = useI18n();
-  const transactions = useTransactions().data ?? [];
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
+  const transactionsQ = useTransactions();
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const transactions = transactionsQ.data ?? [];
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
   const createTx = useCreateTransaction();
   const animalById = new Map(animals.map((a) => [a.id, a]));
   const farmById = new Map(farms.map((f) => [f.id, f]));
@@ -48,13 +51,18 @@ export function TransactionsScreen() {
 
   const save = async () => {
     if (!animalId || !price) return;
-    await createTx.mutateAsync({ animalId, type, date, price: Number(price) });
-    setAnimalId("");
-    setPrice("");
+    try {
+      await createTx.mutateAsync({ animalId, type, date, price: Number(price) });
+      setAnimalId("");
+      setPrice("");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   return (
     <Page title={t("transactions.title")} subtitle={t("transactions.subtitle")}>
+      <QueryGate queries={[transactionsQ, animalsQ, farmsQ]}>
       <div className="cms-grid-3">
         <StatCard label={t("transactions.totalPurchases")} value={formatCurrency(totalPurchases)} tone="danger" icon={<IconArrowDownRight size={18} />} />
         <StatCard label={t("transactions.totalSales")} value={formatCurrency(totalSales)} tone="success" icon={<IconArrowUpRight size={18} />} />
@@ -63,13 +71,13 @@ export function TransactionsScreen() {
 
       <Card variant="outline" padding="md" style={{ margin: "var(--bds-space-5) 0" }}>
         <HStack gap={3} wrap>
-          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} style={{ width: 170 }}>
+          <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("transactions.allTypes")}</option>
             {(["purchase", "sale"] as const).map((x) => (
               <option key={x} value={x}>{t(`enums.txType.${x}`)}</option>
             ))}
           </Select>
-          <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} style={{ width: 210 }}>
+          <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("animals.allFarms")}</option>
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </Select>
@@ -83,7 +91,7 @@ export function TransactionsScreen() {
               <Tr>
                 <Th>{t("transactions.colDate")}</Th>
                 <Th>{t("transactions.colAnimal")}</Th>
-                <Th>{t("transactions.colFarm")}</Th>
+                <Th className="cms-hide-sm">{t("transactions.colFarm")}</Th>
                 <Th>{t("transactions.colType")}</Th>
                 <Th>{t("transactions.colPrice")}</Th>
                 <Th>{t("transactions.colMargin")}</Th>
@@ -97,7 +105,7 @@ export function TransactionsScreen() {
                   <Tr key={tx.id}>
                     <Td>{formatDate(tx.date)}</Td>
                     <Td><Text weight="semibold" size="sm">{animal?.tag}</Text></Td>
-                    <Td>{animal ? farmById.get(animal.farmId)?.name : ""}</Td>
+                    <Td className="cms-hide-sm">{animal ? farmById.get(animal.farmId)?.name : ""}</Td>
                     <Td><Badge tone={TX_TONE[tx.type]} variant="soft">{t(`enums.txType.${tx.type}`)}</Badge></Td>
                     <Td>{formatCurrency(tx.price)}</Td>
                     <Td>
@@ -136,12 +144,14 @@ export function TransactionsScreen() {
             <FormField label={t("transactions.date")} isRequired>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
+            {createTx.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <Button color="primary" variant="solid" fullWidth disabled={createTx.isPending} onClick={save}>
               {t("transactions.save")}
             </Button>
           </VStack>
         </Card>
       </div>
+      </QueryGate>
     </Page>
   );
 }

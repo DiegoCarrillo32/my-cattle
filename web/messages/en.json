@@ -2,8 +2,10 @@
   "app": {
     "title": "Cattle management system",
     "accountKind": "Multi-farm account",
-    "allFarms": "All farms",
     "logout": "Log out",
+    "loading": "Loading…",
+    "loadError": "Couldn't load the data. Check your connection and try again.",
+    "saveError": "Couldn't save. Try again.",
     "cancel": "Cancel",
     "save": "Save",
     "viewAll": "View all",
@@ -22,7 +24,11 @@
     "breeding": "Breeding",
     "farms": "Farms",
     "expenses": "Expenses",
-    "records": "Records"
+    "records": "Records",
+    "more": "More"
+  },
+  "units": {
+    "kg": "kg"
   },
   "enums": {
     "status": { "active": "Active", "sold": "Sold", "dead": "Dead" },
@@ -96,7 +102,6 @@
   "animalDetail": {
     "title": "Animal {tag}",
     "subtitle": "Individual profile",
-    "registerEvent": "Record event",
     "sex": "Sex",
     "currentFarm": "Current farm",
     "entryWeight": "Entry weight",
@@ -209,7 +214,6 @@
     "dam": "Dam",
     "chooseFemale": "Choose female",
     "method": "Method",
-    "sireOrSemen": "Sire / semen",
     "sireHelp": "On-farm bull, or external catalog if AI",
     "sirePlaceholder": "E.g. T-500, or Angus AN-118 (catalog)",
     "internalSire": "On-farm bull",

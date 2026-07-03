@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, HStack, Select, Tabs, Text, VStack } from "@/components/ui";
-import { Page, SectionHeading } from "@/components/shell";
+import { Page, QueryGate, SectionHeading } from "@/components/shell";
 import { GroupedBarChart, HBarChart, LineChart } from "@/components/charts";
 import { EVENT_ICON, IconClock } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
@@ -45,8 +45,10 @@ export function RecordsScreen() {
 function TimelineSection() {
   const i18n = useI18n();
   const { t, formatDate, formatMonthYear } = i18n;
-  const timeline = useTimeline().data ?? [];
-  const farms = useFarms().data ?? [];
+  const timelineQ = useTimeline();
+  const farmsQ = useFarms();
+  const timeline = timelineQ.data ?? [];
+  const farms = farmsQ.data ?? [];
 
   const [eventFilter, setEventFilter] = useState("");
   const [farmFilter, setFarmFilter] = useState("");
@@ -63,14 +65,14 @@ function TimelineSection() {
   });
 
   return (
-    <>
+    <QueryGate queries={[timelineQ, farmsQ]}>
       <Card variant="outline" padding="md" style={{ marginBottom: "var(--bds-space-5)" }}>
         <HStack gap={3} wrap>
-          <Select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} style={{ width: 210 }}>
+          <Select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("records.allEvents")}</option>
             {EVENT_FILTERS.map((f) => <option key={f.value} value={f.value}>{t(f.labelKey)}</option>)}
           </Select>
-          <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} style={{ width: 210 }}>
+          <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)} style={{ flex: "1 1 150px", minWidth: 140 }}>
             <option value="">{t("records.allFarms")}</option>
             {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </Select>
@@ -97,16 +99,20 @@ function TimelineSection() {
         ))}
         {items.length === 0 ? <Text size="sm" tone="muted">{t("records.empty")}</Text> : null}
       </div>
-    </>
+    </QueryGate>
   );
 }
 
 function AnalyticsSection() {
   const { t, formatCurrency, formatMonthYear } = useI18n();
-  const transactions = useTransactions().data ?? [];
-  const expenses = useExpenses().data ?? [];
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
+  const transactionsQ = useTransactions();
+  const expensesQ = useExpenses();
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const transactions = transactionsQ.data ?? [];
+  const expenses = expensesQ.data ?? [];
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
 
   const months = lastMonths(6);
   const monthLabel = (m: string) => formatMonthYear(m + "-01");
@@ -151,6 +157,7 @@ function AnalyticsSection() {
   });
 
   return (
+    <QueryGate queries={[transactionsQ, expensesQ, animalsQ, farmsQ]}>
     <div className="cms-grid-2col">
       <Card variant="outline" padding="lg">
         <SectionHeading title={t("records.incomeVsExpenses")} />
@@ -179,5 +186,6 @@ function AnalyticsSection() {
         <LineChart points={weightPoints} color="var(--bds-success)" />
       </Card>
     </div>
+    </QueryGate>
   );
 }

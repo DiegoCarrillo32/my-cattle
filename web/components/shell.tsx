@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Avatar, Button, Divider, Heading, HStack, Input, Text, ThemeToggle } from "@/components/ui";
+import { Alert, Avatar, Button, Divider, Heading, HStack, Input, Text, ThemeToggle } from "@/components/ui";
 import {
-  IconChevronDown, IconClock, IconGrid, IconHealth, IconHeart, IconLogOut,
-  IconMapPin, IconReceipt, IconSearch, IconSwap, IconTag,
+  IconClock, IconGrid, IconHealth, IconHeart, IconLogOut,
+  IconMapPin, IconMore, IconReceipt, IconSearch, IconSwap, IconTag,
 } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -23,13 +23,10 @@ const NAV_ITEMS = [
 ];
 
 function accountMark(name: string) {
-  return name
-    .split(/\s+/)
-    .filter((w) => w[0] === w[0]?.toUpperCase())
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase() || "GP";
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const initials = words.length === 1 ? words[0].slice(0, 2) : words.slice(0, 2).map((w) => w[0]).join("");
+  return initials.toUpperCase();
 }
 
 export function Sidebar() {
@@ -46,10 +43,6 @@ export function Sidebar() {
           <Text size="xs" tone="muted">{t("app.accountKind")}</Text>
         </div>
       </div>
-      <Button className="cms-farm-switch" variant="soft" color="neutral" fullWidth
-        leftIcon={<IconMapPin size={16} />} rightIcon={<IconChevronDown size={16} />}>
-        <span>{t("app.allFarms")}</span>
-      </Button>
       <nav className="cms-nav">
         {NAV_ITEMS.map((item) => {
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -70,19 +63,94 @@ export function Sidebar() {
             <Text size="xs" tone="muted">{user.role}</Text>
           </div>
           <button
+            className="cms-logout"
             aria-label={t("app.logout")}
             title={t("app.logout")}
             onClick={() => {
               signOut();
               router.push("/login");
             }}
-            style={{ color: "inherit", display: "inline-flex" }}
           >
             <IconLogOut size={17} />
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---- mobile bottom tab bar (shown ≤860px, sidebar hidden there) ---- */
+
+const TABBAR_ITEMS = NAV_ITEMS.slice(0, 4);
+const MORE_ITEMS = NAV_ITEMS.slice(4);
+
+export function MobileTabBar() {
+  const { t } = useI18n();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, signOut } = useSession();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => setMoreOpen(false), [pathname]);
+
+  const moreActive = MORE_ITEMS.some((item) => pathname.startsWith(item.href));
+
+  return (
+    <>
+      {moreOpen ? <div className="cms-tabbar-backdrop" onClick={() => setMoreOpen(false)} /> : null}
+      {moreOpen ? (
+        <div className="cms-tabbar-sheet">
+          {MORE_ITEMS.map((item) => {
+            const active = pathname.startsWith(item.href);
+            return (
+              <Link key={item.key} href={item.href} className={"cms-navitem" + (active ? " active" : "")}>
+                <item.Icon size={18} />
+                <span>{t(`nav.${item.key}`)}</span>
+              </Link>
+            );
+          })}
+          <Divider />
+          <div className="cms-user">
+            <Avatar name={user.name} size="sm" />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <Text size="sm" weight="medium" truncate>{user.name}</Text>
+              <Text size="xs" tone="muted">{user.role}</Text>
+            </div>
+            <button
+              className="cms-logout"
+              aria-label={t("app.logout")}
+              title={t("app.logout")}
+              onClick={() => {
+                signOut();
+                router.push("/login");
+              }}
+            >
+              <IconLogOut size={17} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <nav className="cms-tabbar">
+        {TABBAR_ITEMS.map((item) => {
+          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          return (
+            <Link key={item.key} href={item.href} className={"cms-tabbar-item" + (active ? " active" : "")}>
+              <item.Icon size={20} />
+              <span>{t(`nav.${item.key}`)}</span>
+            </Link>
+          );
+        })}
+        <button
+          className={"cms-tabbar-item" + (moreActive ? " active" : "")}
+          onClick={() => setMoreOpen((v) => !v)}
+          aria-label={t("nav.more")}
+          aria-expanded={moreOpen}
+        >
+          <IconMore size={20} />
+          <span>{t("nav.more")}</span>
+        </button>
+      </nav>
+    </>
   );
 }
 
@@ -106,7 +174,7 @@ export function TopBar({
         <Heading as="h1" size="lg">{title}</Heading>
         {subtitle ? <Text size="sm" tone="muted">{subtitle}</Text> : null}
       </div>
-      <HStack gap={3} align="center">
+      <HStack gap={3} align="center" className="cms-topbar-tools">
         {search !== undefined ? (
           <Input
             className="cms-search"
@@ -147,6 +215,20 @@ export function Page({
 }
 
 /* ---- shared blocks ---- */
+
+// Minimal load/error gate over React Query results (§6.4-14 reads).
+export function QueryGate({
+  queries,
+  children,
+}: {
+  queries: { isLoading: boolean; isError: boolean }[];
+  children: React.ReactNode;
+}) {
+  const { t } = useI18n();
+  if (queries.some((q) => q.isError)) return <Alert tone="danger">{t("app.loadError")}</Alert>;
+  if (queries.some((q) => q.isLoading)) return <Text size="sm" tone="muted">{t("app.loading")}</Text>;
+  return <>{children}</>;
+}
 
 export function StatCard({
   label,

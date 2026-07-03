@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import {
-  Badge, Button, Card, FormField, Heading, HStack, Input, RadioGroup, Select,
+  Alert, Badge, Button, Card, FormField, Heading, HStack, Input, RadioGroup, Select,
   Table, Tabs, Tbody, Td, Text, Th, Thead, Tr, VStack,
 } from "@/components/ui";
-import { BreedChips, Page, SectionHeading } from "@/components/shell";
+import { BreedChips, Page, QueryGate, SectionHeading } from "@/components/shell";
 import { useI18n } from "@/lib/i18n";
 import { useAnimals, useBirths, useCreateMating, useFarms, useMatings } from "@/lib/hooks";
 import { isoToday } from "@/lib/dates";
@@ -38,8 +38,10 @@ export function BreedingScreen() {
 
 function MatingsSection() {
   const { t, formatDate } = useI18n();
-  const matings = [...(useMatings().data ?? [])].sort((a, b) => (a.serviceDate < b.serviceDate ? 1 : -1));
-  const animals = useAnimals().data ?? [];
+  const matingsQ = useMatings();
+  const animalsQ = useAnimals();
+  const matings = [...(matingsQ.data ?? [])].sort((a, b) => (a.serviceDate < b.serviceDate ? 1 : -1));
+  const animals = animalsQ.data ?? [];
   const createMating = useCreateMating();
   const animalById = new Map(animals.map((a) => [a.id, a]));
   const females = animals.filter((a) => a.sex === "female" && a.status === "active");
@@ -55,21 +57,26 @@ function MatingsSection() {
 
   const save = async () => {
     if (!damId) return;
-    await createMating.mutateAsync({
-      damId,
-      sireId: sireId || null,
-      externalSire: !sireId && externalName ? { name: externalName, breed: externalBreed || externalName } : null,
-      method,
-      serviceDate,
-      result,
-    });
-    setDamId("");
-    setSireId("");
-    setExternalName("");
-    setExternalBreed("");
+    try {
+      await createMating.mutateAsync({
+        damId,
+        sireId: sireId || null,
+        externalSire: !sireId && externalName ? { name: externalName, breed: externalBreed || externalName } : null,
+        method,
+        serviceDate,
+        result,
+      });
+      setDamId("");
+      setSireId("");
+      setExternalName("");
+      setExternalBreed("");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   return (
+    <QueryGate queries={[matingsQ, animalsQ]}>
     <div className="cms-form-2col">
       <Card variant="outline" padding="none">
         <Table>
@@ -148,25 +155,32 @@ function MatingsSection() {
               ))}
             </Select>
           </FormField>
+          {createMating.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
           <Button color="primary" variant="solid" fullWidth disabled={createMating.isPending} onClick={save}>
             {t("breeding.saveMating")}
           </Button>
         </VStack>
       </Card>
     </div>
+    </QueryGate>
   );
 }
 
 function BirthsSection() {
   const { t, formatDate } = useI18n();
-  const births = [...(useBirths().data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
-  const matings = useMatings().data ?? [];
-  const animals = useAnimals().data ?? [];
-  const farms = useFarms().data ?? [];
+  const birthsQ = useBirths();
+  const matingsQ = useMatings();
+  const animalsQ = useAnimals();
+  const farmsQ = useFarms();
+  const births = [...(birthsQ.data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const matings = matingsQ.data ?? [];
+  const animals = animalsQ.data ?? [];
+  const farms = farmsQ.data ?? [];
   const animalById = new Map(animals.map((a) => [a.id, a]));
   const farmById = new Map(farms.map((f) => [f.id, f]));
 
   return (
+    <QueryGate queries={[birthsQ, matingsQ, animalsQ, farmsQ]}>
     <div className="cms-birth-grid">
       {births.map((b) => {
         const calf = animalById.get(b.animalId);
@@ -197,5 +211,6 @@ function BirthsSection() {
         );
       })}
     </div>
+    </QueryGate>
   );
 }

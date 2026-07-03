@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Sidebar } from "@/components/shell";
+import { MobileTabBar, Sidebar } from "@/components/shell";
 import { useSession } from "@/lib/session";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +19,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="cms-app">
       <Sidebar />
       {children}
+      <MobileTabBar />
     </div>
   );
 }

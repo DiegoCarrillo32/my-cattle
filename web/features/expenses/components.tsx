@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import {
-  Badge, Button, Card, FormField, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
+  Alert, Badge, Button, Card, FormField, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
 } from "@/components/ui";
-import { Page, SectionHeading, StatCard } from "@/components/shell";
+import { Page, QueryGate, SectionHeading, StatCard } from "@/components/shell";
 import { IconReceipt } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useCreateExpense, useExpenses, useFarms } from "@/lib/hooks";
@@ -16,8 +16,10 @@ const CATEGORIES = ["feed", "labor", "veterinary", "other"] as const;
 
 export function ExpensesScreen() {
   const { t, formatCurrency, formatDate } = useI18n();
-  const expenses = [...(useExpenses().data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
-  const farms = useFarms().data ?? [];
+  const expensesQ = useExpenses();
+  const farmsQ = useFarms();
+  const expenses = [...(expensesQ.data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const farms = farmsQ.data ?? [];
   const createExpense = useCreateExpense();
   const farmById = new Map(farms.map((f) => [f.id, f]));
 
@@ -32,12 +34,17 @@ export function ExpensesScreen() {
 
   const save = async () => {
     if (!farmId || !amount) return;
-    await createExpense.mutateAsync({ farmId, category, amount: Number(amount), date });
-    setAmount("");
+    try {
+      await createExpense.mutateAsync({ farmId, category, amount: Number(amount), date });
+      setAmount("");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   return (
     <Page title={t("expenses.title")} subtitle={t("expenses.subtitle")}>
+      <QueryGate queries={[expensesQ, farmsQ]}>
       <div className="cms-grid-4" style={{ marginBottom: "var(--bds-space-6)" }}>
         {CATEGORIES.map((key) => (
           <StatCard
@@ -94,12 +101,14 @@ export function ExpensesScreen() {
             <FormField label={t("expenses.date")} isRequired>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
+            {createExpense.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <Button color="primary" variant="solid" fullWidth disabled={createExpense.isPending} onClick={save}>
               {t("expenses.save")}
             </Button>
           </VStack>
         </Card>
       </div>
+      </QueryGate>
     </Page>
   );
 }

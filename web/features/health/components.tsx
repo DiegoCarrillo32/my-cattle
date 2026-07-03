@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import {
-  Badge, Button, Card, FormField, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
+  Alert, Badge, Button, Card, FormField, Input, Select, Table, Tbody, Td, Text, Th, Thead, Tr, VStack,
 } from "@/components/ui";
-import { Page, SectionHeading, StatCard } from "@/components/shell";
+import { Page, QueryGate, SectionHeading, StatCard } from "@/components/shell";
 import { IconHealth } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useAnimals, useCreateHealthEvent, useHealthEvents } from "@/lib/hooks";
@@ -15,8 +15,10 @@ const HEALTH_TONE = { vaccine: "primary", deworming: "warning", other: "neutral"
 
 export function HealthScreen() {
   const { t, formatDate } = useI18n();
-  const events = [...(useHealthEvents().data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
-  const animals = useAnimals().data ?? [];
+  const eventsQ = useHealthEvents();
+  const animalsQ = useAnimals();
+  const events = [...(eventsQ.data ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const animals = animalsQ.data ?? [];
   const createEvent = useCreateHealthEvent();
   const animalById = new Map(animals.map((a) => [a.id, a]));
 
@@ -30,12 +32,17 @@ export function HealthScreen() {
 
   const save = async () => {
     if (!animalId || !product) return;
-    await createEvent.mutateAsync({ animalId, type, product, date });
-    setProduct("");
+    try {
+      await createEvent.mutateAsync({ animalId, type, product, date });
+      setProduct("");
+    } catch {
+      // surfaced via mutation.isError
+    }
   };
 
   return (
     <Page title={t("health.title")} subtitle={t("health.subtitle")}>
+      <QueryGate queries={[eventsQ, animalsQ]}>
       <div className="cms-grid-3" style={{ marginBottom: "var(--bds-space-6)" }}>
         <StatCard label={t("health.eventsRegistered")} value={events.length} icon={<IconHealth size={18} />} />
         <StatCard label={t("health.vaccines")} value={vaccineCount} tone="primary" icon={<IconHealth size={18} />} />
@@ -88,12 +95,14 @@ export function HealthScreen() {
             <FormField label={t("health.date")} isRequired>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </FormField>
+            {createEvent.isError ? <Alert tone="danger">{t("app.saveError")}</Alert> : null}
             <Button color="primary" variant="solid" fullWidth disabled={createEvent.isPending} onClick={save} style={{ marginTop: "var(--bds-space-2)" }}>
               {t("health.save")}
             </Button>
           </VStack>
         </Card>
       </div>
+      </QueryGate>
     </Page>
   );
 }

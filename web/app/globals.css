@@ -29,8 +29,6 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
   font-weight: 700; font-size: var(--bds-text-sm); flex-shrink: 0;
 }
 .cms-account-mark-lg { width: 52px; height: 52px; font-size: var(--bds-text-lg); border-radius: var(--bds-radius-lg); }
-.cms-farm-switch { justify-content: flex-start !important; gap: 8px !important; }
-.cms-farm-switch span { flex: 1; text-align: left; }
 .cms-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .cms-navitem {
   display: flex; align-items: center; gap: 10px;
@@ -41,6 +39,43 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
 .cms-navitem.active { background: var(--bds-primary-soft); color: var(--bds-primary-soft-text); }
 .cms-sidebar-footer { display: flex; flex-direction: column; gap: 14px; }
 .cms-user { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: var(--bds-text-subtle); }
+.cms-logout { color: inherit; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---- mobile bottom tab bar (visibility toggled at 860px) ---- */
+.cms-tabbar {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: var(--bds-surface);
+  border-top: 1px solid var(--bds-border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: var(--bds-z-sticky);
+}
+.cms-tabbar-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 8px 4px; min-height: 54px;
+  color: var(--bds-text-muted); font-size: 11px; font-weight: 500;
+}
+.cms-tabbar-item.active { color: var(--bds-primary); }
+.cms-tabbar-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: color-mix(in srgb, var(--bds-text) 35%, transparent);
+  z-index: var(--bds-z-overlay);
+}
+.cms-tabbar-sheet {
+  display: none;
+  position: fixed; left: 12px; right: 12px;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  background: var(--bds-surface);
+  border: 1px solid var(--bds-border);
+  border-radius: var(--bds-radius-lg);
+  box-shadow: var(--bds-shadow-lg);
+  padding: 10px;
+  flex-direction: column; gap: 2px;
+  z-index: var(--bds-z-modal);
+}
+.cms-tabbar-sheet .cms-navitem { min-height: 44px; }
+.cms-tabbar-sheet .cms-user { padding: 4px; }
 
 .cms-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .cms-topbar {
@@ -75,15 +110,29 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
   .cms-birth-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
-  .cms-app { flex-direction: column; }
-  .cms-sidebar { position: static; width: 100%; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: 10px 12px; }
-  .cms-nav { flex-direction: row; }
-  .cms-navitem span { display: none; }
-  .cms-sidebar-footer, .cms-farm-switch { display: none !important; }
-  .cms-content { padding: 16px; }
+  .cms-sidebar { display: none; }
+  .cms-tabbar { display: flex; }
+  .cms-tabbar-backdrop { display: block; }
+  .cms-tabbar-sheet { display: flex; }
+  .cms-content { padding: 16px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .cms-topbar { padding: 14px 16px; }
+  .cms-search { width: 180px; }
+  .cms-topbar .bds-btn--sm { min-height: 40px; min-width: 40px; }
   .cms-grid-2col, .cms-form-2col, .cms-grid-3, .cms-grid-4, .cms-birth-grid { grid-template-columns: 1fr; }
   .cms-detail-stats { padding-left: 0 !important; }
+}
+@media (max-width: 600px) {
+  .cms-hide-sm { display: none !important; }
+}
+@media (max-width: 480px) {
+  .cms-topbar { gap: 12px; }
+  .cms-topbar-tools { width: 100%; flex-wrap: wrap; }
+  .cms-search { order: 10; flex: 1 1 100%; width: auto; }
+  .cms-chart-bars { gap: 8px; }
+  .cms-chart-group { gap: 4px; }
+  .cms-genealogy-parents { gap: 12px; width: 100%; }
+  .cms-genealogy-node { min-width: 0; flex: 1 1 140px; padding: 12px; }
+  .cms-birth-lineage { grid-template-columns: 1fr; }
 }
 
 /* ---- stat card ---- */
@@ -106,8 +155,8 @@ button { font: inherit; border: none; background: none; cursor: pointer; }
 
 /* ---- grouped bar chart ---- */
 .cms-chart-bars { display: flex; align-items: flex-end; gap: 18px; padding: 0 4px; }
-.cms-chart-group { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 100%; }
-.cms-chart-bar { width: 26px; border-radius: 5px 5px 0 0; min-height: 3px; }
+.cms-chart-group { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 100%; min-width: 0; }
+.cms-chart-bar { flex: 1 1 26px; width: auto; max-width: 26px; min-width: 4px; border-radius: 5px 5px 0 0; min-height: 3px; }
 .cms-chart-xaxis { display: flex; justify-content: space-between; padding: 8px 4px 0; }
 .cms-chart-xaxis span { font-size: var(--bds-text-xs); color: var(--bds-text-subtle); flex: 1; text-align: center; }
 .cms-legend-dot { width: 9px; height: 9px; border-radius: var(--bds-radius-full); display: inline-block; }

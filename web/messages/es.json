@@ -2,8 +2,10 @@
   "app": {
     "title": "Sistema de gestión ganadera",
     "accountKind": "Cuenta multi-finca",
-    "allFarms": "Todas las fincas",
     "logout": "Cerrar sesión",
+    "loading": "Cargando…",
+    "loadError": "No se pudieron cargar los datos. Revisá tu conexión e intentá de nuevo.",
+    "saveError": "No se pudo guardar. Intentá de nuevo.",
     "cancel": "Cancelar",
     "save": "Guardar",
     "viewAll": "Ver todo",
@@ -22,7 +24,11 @@
     "breeding": "Reproducción",
     "farms": "Fincas",
     "expenses": "Gastos",
-    "records": "Registros"
+    "records": "Registros",
+    "more": "Más"
+  },
+  "units": {
+    "kg": "kg"
   },
   "enums": {
     "status": { "active": "Activo", "sold": "Vendido", "dead": "Muerto" },
@@ -96,7 +102,6 @@
   "animalDetail": {
     "title": "Animal {tag}",
     "subtitle": "Ficha individual",
-    "registerEvent": "Registrar evento",
     "sex": "Sexo",
     "currentFarm": "Finca actual",
     "entryWeight": "Peso de ingreso",
@@ -209,7 +214,6 @@
     "dam": "Vientre (madre)",
     "chooseFemale": "Elegir hembra",
     "method": "Método",
-    "sireOrSemen": "Padre / semen",
     "sireHelp": "Reproductor del establecimiento, o catálogo externo si es IA",
     "sirePlaceholder": "Ej. T-500, o Angus AN-118 (catálogo)",
     "internalSire": "Reproductor del establecimiento",

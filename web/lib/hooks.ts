@@ -40,7 +40,7 @@ export const useCreateMating = () => useInvalidatingMutation(createMating);
 export const useCreateBirth = () => useInvalidatingMutation(createBirth);
 export const useCreateExpense = () => useInvalidatingMutation(createExpense);
 
-export function useTimeline(): { data: RecordEvent[] | undefined; isLoading: boolean } {
+export function useTimeline(): { data: RecordEvent[] | undefined; isLoading: boolean; isError: boolean } {
   const farms = useFarms();
   const animals = useAnimals();
   const transactions = useTransactions();
@@ -54,6 +54,7 @@ export function useTimeline(): { data: RecordEvent[] | undefined; isLoading: boo
   const ready = all.every((q) => q.data !== undefined);
   return {
     isLoading,
+    isError: all.some((q) => q.isError),
     data: ready
       ? buildTimeline({
           farms: farms.data!,

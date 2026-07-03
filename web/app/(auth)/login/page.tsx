@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card, FormField, Heading, Input, Text, VStack } from "@/components/ui";
+import { IconTag } from "@/components/icons";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { isDemoMode } from "@/lib/supabase/client";
@@ -31,7 +32,7 @@ export default function LoginPage() {
     <div className="cms-frame-auth">
       <div className="cms-auth-panel">
         <div className="cms-auth-brand">
-          <div className="cms-account-mark cms-account-mark-lg">GP</div>
+          <div className="cms-account-mark cms-account-mark-lg"><IconTag size={26} /></div>
           <Text size="sm" tone="muted">{t("app.title")}</Text>
         </div>
         <VStack gap={2} align="center" style={{ marginBottom: "var(--bds-space-4)" }}>
